@@ -14,7 +14,7 @@
 
 require("dotenv").config();
 
-const { createClient } = require("@deepgram/sdk");
+const { DeepgramClient } = require("@deepgram/sdk");
 const cors = require("cors");
 const crypto = require("crypto");
 const express = require("express");
@@ -100,7 +100,7 @@ function loadApiKey() {
 const apiKey = loadApiKey();
 
 // Initialize Deepgram client
-const deepgram = createClient(apiKey);
+const deepgram = new DeepgramClient({ apiKey });
 
 // Initialize Express app
 const app = express();
@@ -269,11 +269,15 @@ app.post('/api/text-intelligence', requireSession, async (req, res) => {
       options.intents = true;
     }
 
-    // Call Deepgram API (SDK v4 returns { result, error })
-    const { result, error } = await deepgram.read.analyzeText({ text: textContent }, options);
-
-    // Handle SDK errors
-    if (error) {
+    // Call Deepgram Read API (SDK v5: text/url go in `body`, feature options
+    // are siblings; the call returns data directly and throws on error).
+    let data;
+    try {
+      data = await deepgram.read.v1.text.analyze({
+        body: { text: textContent },
+        ...options,
+      });
+    } catch (error) {
       console.error('Deepgram API Error:', error);
       return res.status(400).json({
         error: {
@@ -287,7 +291,7 @@ app.post('/api/text-intelligence', requireSession, async (req, res) => {
 
     // Return full results object (includes all requested features)
     res.json({
-      results: result.results || {}
+      results: data.results || {}
     });
 
   } catch (err) {
