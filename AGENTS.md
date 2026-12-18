@@ -104,7 +104,7 @@ Add `language=<code>` as a query parameter. Default is `en`. Supported languages
 ### Input Modes
 The app supports two input modes:
 1. **Text** — User pastes text directly
-2. **URL** — User provides a URL; the backend fetches and analyzes the text content
+2. **URL** — User provides a URL; the backend passes it to Deepgram, which fetches and analyzes the text (the URL must be publicly reachable and serve plain text or JSON)
 
 ### Customizing the Response
 The full Deepgram response includes:
