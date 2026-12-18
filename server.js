@@ -188,37 +188,12 @@ app.post('/api/text-intelligence', requireSession, async (req, res) => {
           }
         });
       }
-
-      // Fetch text from URL
-      try {
-        const response = await fetch(url);
-        if (!response.ok) {
-          return res.status(400).json({
-            error: {
-              type: "validation_error",
-              code: "INVALID_URL",
-              message: `Failed to fetch URL: ${response.statusText}`,
-              details: {}
-            }
-          });
-        }
-        textContent = await response.text();
-      } catch (e) {
-        return res.status(400).json({
-          error: {
-            type: "validation_error",
-            code: "INVALID_URL",
-            message: `Failed to fetch URL: ${e.message}`,
-            details: {}
-          }
-        });
-      }
     } else {
       textContent = text;
     }
 
-    // Check for empty text
-    if (!textContent || textContent.trim().length === 0) {
+    // Check for empty text (a URL is fetched by Deepgram, not by this server)
+    if (!url && (!textContent || textContent.trim().length === 0)) {
       return res.status(400).json({
         error: {
           type: "validation_error",
@@ -274,7 +249,7 @@ app.post('/api/text-intelligence', requireSession, async (req, res) => {
     let data;
     try {
       data = await deepgram.read.v1.text.analyze({
-        body: { text: textContent },
+        body: url ? { url } : { text: textContent },
         ...options,
       });
     } catch (error) {
@@ -282,8 +257,8 @@ app.post('/api/text-intelligence', requireSession, async (req, res) => {
       return res.status(400).json({
         error: {
           type: "processing_error",
-          code: "INVALID_TEXT",
-          message: error.message || 'Failed to process text',
+          code: url ? "INVALID_URL" : "INVALID_TEXT",
+          message: error.message || (url ? 'Failed to process URL' : 'Failed to process text'),
           details: {}
         }
       });
